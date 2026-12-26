@@ -116,8 +116,8 @@ TOKEN_CACHE_TTL = 21600
 START_MATCH_INTERVAL = 0.015
 NEW_MATCH_DELAY = 2
 MAX_CONCURRENT_MATCHES = 0
-ENABLE_UDP_SHARDING = True
-UDP_SHARD_WORKERS = min(6, max(2, os.cpu_count() or 4))
+ENABLE_UDP_SHARDING = False
+UDP_SHARD_WORKERS = 1
 MAX_MATCH_DURATION = 2400
 MATCH_IDLE_TIMEOUT = 60.0
 MATCH_GAME_IDLE_TIMEOUT = 90.0
@@ -4274,8 +4274,13 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                 elif is_leader and time.time() - wait_log_at >= 15.0:
                     print_info(f'[SQUAD] Waiting for full squad ({n}/{TEAM_BOTS} online) before creating team...')
                     wait_log_at = time.time()
+                if not is_leader:
+                    await asyncio.sleep(0.25)
+                    continue
+                if peers_ev.is_set():
+                    peers_ev.clear()
                 try:
-                    await asyncio.wait_for(peers_ev.wait(), timeout=0.04 if is_leader else 0.08)
+                    await asyncio.wait_for(peers_ev.wait(), timeout=0.04)
                 except asyncio.TimeoutError:
                     pass
             if not _team_active['flag'] or ts.get('epoch') != my_epoch:
